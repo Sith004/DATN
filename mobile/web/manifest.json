@@ -1,11 +1,11 @@
 {
-    "name": "credit_risk_app",
-    "short_name": "credit_risk_app",
+    "name": "Credit Risk ML - Nguyễn Trọng Thể",
+    "short_name": "Credit Risk ML",
     "start_url": ".",
     "display": "standalone",
-    "background_color": "#0175C2",
-    "theme_color": "#0175C2",
-    "description": "A new Flutter project.",
+    "background_color": "#F5F7FA",
+    "theme_color": "#087C45",
+    "description": "Hệ thống Đánh giá và Dự báo Rủi ro Tín dụng Khách hàng",
     "orientation": "portrait-primary",
     "prefer_related_applications": false,
     "icons": [

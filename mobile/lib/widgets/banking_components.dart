@@ -1,6 +1,35 @@
 import 'package:flutter/material.dart';
 import '../theme/app_theme.dart';
 
+/// Khung bố cục đáp ứng kích thước (Responsive Container)
+/// Giữ bề rộng hợp lý trên Tablet/Desktop để đảm bảo trải nghiệm Banking UI cân đối
+class ResponsivePageContainer extends StatelessWidget {
+  final Widget child;
+  final double maxWidth;
+  final EdgeInsetsGeometry padding;
+
+  const ResponsivePageContainer({
+    super.key,
+    required this.child,
+    this.maxWidth = 920,
+    this.padding = const EdgeInsets.all(16),
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Align(
+      alignment: Alignment.topCenter,
+      child: ConstrainedBox(
+        constraints: BoxConstraints(maxWidth: maxWidth),
+        child: Padding(
+          padding: padding,
+          child: child,
+        ),
+      ),
+    );
+  }
+}
+
 /// Thẻ Header Đồ án Tốt nghiệp phong cách Ngân hàng số VCB-inspired
 /// Thiết kế chống tràn viền 100% bằng cách sử dụng Layout thích ứng (Flexible & Wrap)
 class BankingHeader extends StatelessWidget {
@@ -42,6 +71,7 @@ class BankingHeader extends StatelessWidget {
         children: [
           // Dòng nhãn danh mục & icon
           Row(
+            crossAxisAlignment: CrossAxisAlignment.center,
             children: [
               Container(
                 padding: const EdgeInsets.all(7),
@@ -59,9 +89,10 @@ class BankingHeader extends StatelessWidget {
                     color: Colors.white70,
                     fontSize: 10.5,
                     fontWeight: FontWeight.w700,
-                    letterSpacing: 0.6,
+                    letterSpacing: 0.5,
+                    height: 1.3,
                   ),
-                  maxLines: 1,
+                  maxLines: 2,
                   overflow: TextOverflow.ellipsis,
                 ),
               ),
@@ -86,61 +117,62 @@ class BankingHeader extends StatelessWidget {
           Text(
             subtitle,
             style: TextStyle(
-              color: Colors.white.withValues(alpha: 0.85),
+              color: Colors.white.withValues(alpha: 0.88),
               fontSize: 12,
-              height: 1.3,
+              height: 1.35,
             ),
           ),
           const SizedBox(height: 14),
 
           // Vạch ngăn cách tinh tế
-          Divider(color: Colors.white.withValues(alpha: 0.2), height: 1),
+          Divider(color: Colors.white.withValues(alpha: 0.22), height: 1),
           const SizedBox(height: 12),
 
           // Thông tin sinh viên & MSSV - DÙNG WRAP ĐỂ KHÔNG BAO GIỜ BỊ OVERFLOW
-          Wrap(
-            spacing: 10,
-            runSpacing: 8,
-            crossAxisAlignment: WrapCrossAlignment.center,
-            alignment: WrapAlignment.spaceBetween,
-            children: [
-              Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  const Icon(Icons.person_outline, color: Colors.white70, size: 16),
-                  const SizedBox(width: 5),
-                  ConstrainedBox(
-                    constraints: const BoxConstraints(maxWidth: 160),
-                    child: Text(
-                      'SV: $studentName',
-                      style: const TextStyle(
-                        color: Colors.white,
-                        fontSize: 12.5,
-                        fontWeight: FontWeight.w600,
+          SizedBox(
+            width: double.infinity,
+            child: Wrap(
+              spacing: 12,
+              runSpacing: 8,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              alignment: WrapAlignment.spaceBetween,
+              children: [
+                Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    const Icon(Icons.person_outline, color: Colors.white70, size: 16),
+                    const SizedBox(width: 5),
+                    Flexible(
+                      child: Text(
+                        'SV: $studentName',
+                        style: const TextStyle(
+                          color: Colors.white,
+                          fontSize: 12.5,
+                          fontWeight: FontWeight.w600,
+                        ),
                       ),
-                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ],
+                ),
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                  decoration: BoxDecoration(
+                    color: Colors.white.withValues(alpha: 0.18),
+                    borderRadius: BorderRadius.circular(8),
+                    border: Border.all(color: Colors.white.withValues(alpha: 0.25), width: 0.8),
+                  ),
+                  child: Text(
+                    'MSSV: $studentId',
+                    style: const TextStyle(
+                      color: Colors.white,
+                      fontSize: 12,
+                      fontWeight: FontWeight.w700,
+                      letterSpacing: 0.3,
                     ),
                   ),
-                ],
-              ),
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 3.5),
-                decoration: BoxDecoration(
-                  color: Colors.white.withValues(alpha: 0.18),
-                  borderRadius: BorderRadius.circular(6),
-                  border: Border.all(color: Colors.white.withValues(alpha: 0.25), width: 0.8),
                 ),
-                child: Text(
-                  'MSSV: $studentId',
-                  style: const TextStyle(
-                    color: Colors.white,
-                    fontSize: 12,
-                    fontWeight: FontWeight.w700,
-                    letterSpacing: 0.3,
-                  ),
-                ),
-              ),
-            ],
+              ],
+            ),
           ),
         ],
       ),
@@ -190,51 +222,56 @@ class BankingActionCard extends StatelessWidget {
               ),
             ],
           ),
-          child: Row(
-            children: [
-              Container(
-                width: 44,
-                height: 44,
-                decoration: BoxDecoration(
-                  color: iconBgColor,
-                  borderRadius: BorderRadius.circular(11),
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(minHeight: 48),
+            child: Row(
+              children: [
+                Container(
+                  width: 46,
+                  height: 46,
+                  decoration: BoxDecoration(
+                    color: iconBgColor,
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  child: Icon(icon, color: iconColor, size: 24),
                 ),
-                child: Icon(icon, color: iconColor, size: 24),
-              ),
-              const SizedBox(width: 14),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      title,
-                      style: const TextStyle(
-                        fontSize: 15,
-                        fontWeight: FontWeight.w700,
-                        color: AppTheme.headingNavy,
+                const SizedBox(width: 14),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Wrap(
+                        spacing: 8,
+                        runSpacing: 4,
+                        crossAxisAlignment: WrapCrossAlignment.center,
+                        children: [
+                          Text(
+                            title,
+                            style: const TextStyle(
+                              fontSize: 15,
+                              fontWeight: FontWeight.w700,
+                              color: AppTheme.headingNavy,
+                            ),
+                          ),
+                          ?trailingBadge,
+                        ],
                       ),
-                    ),
-                    const SizedBox(height: 3),
-                    Text(
-                      subtitle,
-                      style: const TextStyle(
-                        fontSize: 12,
-                        color: AppTheme.bodyText,
-                        height: 1.3,
+                      const SizedBox(height: 4),
+                      Text(
+                        subtitle,
+                        style: const TextStyle(
+                          fontSize: 12.5,
+                          color: AppTheme.bodyText,
+                          height: 1.35,
+                        ),
                       ),
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
-              ),
-              const SizedBox(width: 8),
-              if (trailingBadge != null) ...[
-                trailingBadge!,
-                const SizedBox(width: 6),
+                const SizedBox(width: 8),
+                const Icon(Icons.arrow_forward_ios, size: 15, color: AppTheme.textMuted),
               ],
-              const Icon(Icons.arrow_forward_ios, size: 14, color: AppTheme.textMuted),
-            ],
+            ),
           ),
         ),
       ),
@@ -274,7 +311,7 @@ class SectionTitle extends StatelessWidget {
               ),
               const SizedBox(width: 8),
               if (icon != null) ...[
-                Icon(icon, size: 17, color: AppTheme.primaryGreen),
+                Icon(icon, size: 18, color: AppTheme.primaryGreen),
                 const SizedBox(width: 6),
               ],
               Expanded(
@@ -297,8 +334,9 @@ class SectionTitle extends StatelessWidget {
               child: Text(
                 subtitle!,
                 style: const TextStyle(
-                  fontSize: 11.5,
+                  fontSize: 12,
                   color: AppTheme.bodyText,
+                  height: 1.35,
                 ),
               ),
             ),
@@ -338,12 +376,12 @@ class RiskBadge extends StatelessWidget {
       color = AppTheme.riskMedium;
       bgColor = AppTheme.riskMediumBg;
       icon = Icons.info_outline;
-      label = 'RỦI RO TRUNG BÌNH (RANH GIỚI)';
+      label = 'RỦI RO TRUNG BÌNH (NON-DEFAULT)';
     } else {
       color = AppTheme.riskLow;
       bgColor = AppTheme.riskLowBg;
       icon = Icons.verified_user_outlined;
-      label = 'RỦI RO THẤP (AN TOÀN)';
+      label = 'RỦI RO THẤP (NON-DEFAULT)';
     }
 
     return Container(
@@ -367,7 +405,8 @@ class RiskBadge extends StatelessWidget {
                 color: color,
                 letterSpacing: 0.3,
               ),
-              overflow: TextOverflow.ellipsis,
+              textAlign: TextAlign.center,
+              softWrap: true,
             ),
           ),
         ],
@@ -399,17 +438,17 @@ class SystemStatusTile extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
       decoration: BoxDecoration(
-        color: AppTheme.backgroundLight,
-        borderRadius: BorderRadius.circular(10),
-        border: Border.all(color: AppTheme.cardBorder, width: 0.8),
+        color: AppTheme.surfaceWhite,
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: AppTheme.cardBorder, width: 0.9),
       ),
       child: Row(
         children: [
           Container(
-            padding: const EdgeInsets.all(7),
+            padding: const EdgeInsets.all(8),
             decoration: BoxDecoration(
               color: statusBg,
-              borderRadius: BorderRadius.circular(8),
+              borderRadius: BorderRadius.circular(10),
             ),
             child: Icon(icon, color: statusColor, size: 18),
           ),
@@ -422,11 +461,11 @@ class SystemStatusTile extends StatelessWidget {
                 Text(
                   title,
                   style: const TextStyle(
-                    fontSize: 12,
+                    fontSize: 12.5,
                     color: AppTheme.bodyText,
                     fontWeight: FontWeight.w500,
                   ),
-                  maxLines: 1,
+                  maxLines: 2,
                   overflow: TextOverflow.ellipsis,
                 ),
                 const SizedBox(height: 2),
@@ -437,12 +476,13 @@ class SystemStatusTile extends StatelessWidget {
                     fontWeight: FontWeight.w700,
                     color: statusColor,
                   ),
-                  maxLines: 1,
+                  maxLines: 2,
                   overflow: TextOverflow.ellipsis,
                 ),
               ],
             ),
           ),
+          const SizedBox(width: 8),
           Container(
             width: 8,
             height: 8,
