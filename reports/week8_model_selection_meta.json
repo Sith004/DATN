@@ -2,8 +2,77 @@
   "selected_model_name": "XGBoost Tuned",
   "selected_threshold": 0.6,
   "selected_model_file": "models/final_candidate_model.pkl",
+  "model_sha256": "7f1f763a63d97a59ec18ad366d94a1b48000d921333e9295552b03f86f31177e",
+  "selection_used_test_set": false,
+  "threshold_used_test_set": false,
+  "selection_rule": "Primary: CV PR-AUC (Stratified 5-fold average_precision) with 1-SE near-tie tolerance; Secondary tie-breaker (Train-OOF @0.50): (oof_f1_050, oof_recall_050, oof_roc_auc, cv_pr_auc). Zero test metrics used.",
+  "selection_details": {
+    "selected_model_name": "XGBoost Tuned",
+    "top_cv_pr_auc_model": "Random Forest (Default) Tuned",
+    "top_cv_pr_auc": 0.5655807012739891,
+    "top_cv_std": 0.008777989467656276,
+    "one_se_tolerance": 0.003925636231091325,
+    "near_tied_candidates": [
+      "Random Forest (Default) Tuned",
+      "Random Forest (Balanced) Tuned",
+      "XGBoost Tuned"
+    ],
+    "tie_break_applied": true,
+    "cv_deltas_from_top": {
+      "Random Forest (Default) Tuned": 0.0,
+      "Random Forest (Balanced) Tuned": -0.002901,
+      "XGBoost Tuned": -0.001018
+    },
+    "selection_rule": "Primary: CV PR-AUC (Stratified 5-fold average_precision) with 1-SE near-tie tolerance; Secondary tie-breaker (Train-OOF @0.50): (oof_f1_050, oof_recall_050, oof_roc_auc, cv_pr_auc). Zero test metrics used."
+  },
+  "cv_score": 0.5645622477111397,
+  "cv_std": 0.012183762640380711,
+  "oof_metrics_at_050": {
+    "model_name": "XGBoost Tuned",
+    "oof_pr_auc": 0.5626,
+    "oof_roc_auc": 0.7862,
+    "oof_accuracy_050": 0.7691,
+    "oof_precision_050": 0.4831,
+    "oof_recall_050": 0.6192,
+    "oof_f1_050": 0.5427
+  },
+  "oof_metrics_at_selected_threshold": {
+    "threshold": 0.6,
+    "precision": 0.5608,
+    "recall": 0.5321,
+    "f1": 0.5461,
+    "accuracy": 0.8043
+  },
   "test_pr_auc": 0.562,
   "test_roc_auc": 0.7769,
+  "test_metrics_at_selected_threshold": {
+    "model_name": "XGBoost Tuned",
+    "threshold": 0.6,
+    "accuracy": 0.7981,
+    "precision": 0.5457,
+    "recall": 0.5219,
+    "f1": 0.5335,
+    "roc_auc": 0.7769,
+    "pr_auc": 0.562,
+    "tn": 4091,
+    "fp": 576,
+    "fn": 634,
+    "tp": 692
+  },
+  "test_metrics_at_default_050": {
+    "model_name": "XGBoost Tuned",
+    "threshold": 0.5,
+    "accuracy": 0.7686,
+    "precision": 0.482,
+    "recall": 0.6161,
+    "f1": 0.5409,
+    "roc_auc": 0.7769,
+    "pr_auc": 0.562,
+    "tn": 3789,
+    "fp": 878,
+    "fn": 509,
+    "tp": 817
+  },
   "best_params": {
     "subsample": 0.6,
     "reg_lambda": 1.0,
@@ -15,7 +84,6 @@
     "gamma": 0.3,
     "colsample_bytree": 0.9
   },
-  "cv_score": 0.5645622477111397,
   "random_state": 42,
   "cv_strategy": "StratifiedKFold(n_splits=5, shuffle=True, random_state=42)",
   "scoring": "average_precision",

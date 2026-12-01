@@ -582,7 +582,7 @@ def add_chapter_3_content(doc):
     t_xgb.alignment = WD_TABLE_ALIGNMENT.CENTER
     set_table_borders(t_xgb)
     col_w_xgb = [Cm(4.5), Cm(3.8), Cm(3.8), Cm(3.9)]
-    for i, h in enumerate(["Chỉ số đánh giá", "Trước Tuning (Mặc định)", "Sau Tuning (Threshold 0,60)", "Mức độ thay đổi"]):
+    for i, h in enumerate(["Chỉ số đánh giá", "Trước Tuning (Mặc định)", "Sau Tuning (0,50, tham chiếu)", "Mức độ thay đổi"]):
         set_cell(t_xgb.cell(0, i), h, bold=True, size=10, align=WD_ALIGN_PARAGRAPH.CENTER, fill_color="EAECEF")
         t_xgb.cell(0, i).width = col_w_xgb[i]
         
@@ -603,7 +603,7 @@ def add_chapter_3_content(doc):
         for c in range(4):
             t_xgb.cell(r_idx, c).width = col_w_xgb[c]
             
-    add_body_para(doc, "Phân tích nghiệp vụ sâu sắc: Kết quả Bảng 3.12 phản ánh rõ ràng sự đánh đổi nghiệp vụ có chủ đích. Để đạt mục tiêu giảm thiểu tổn thất tín dụng, mô hình chấp nhận hy sinh 5,15% Accuracy và 19,46% Precision để đổi lấy sự bứt phá vượt bậc về Recall (+25,79 điểm phần trăm). Mô hình sau khi tối ưu phát hiện được 61,61% tổng số khách hàng vỡ nợ thực tế (so với mức khiêm tốn 35,82% ban đầu), đồng thời chỉ số PR-AUC vẫn thiết lập mức kỷ lục mới (0,5620).", indent=True)
+    add_body_para(doc, "Phân tích nghiệp vụ sâu sắc: Kết quả Bảng 3.12 phản ánh rõ ràng sự đánh đổi nghiệp vụ có chủ đích. Để đạt mục tiêu giảm thiểu tổn thất tín dụng, mô hình chấp nhận hy sinh 5,15% Accuracy và 19,46% Precision để đổi lấy sự bứt phá vượt bậc về Recall (+25,79 điểm phần trăm). Mô hình sau khi tối ưu ở ngưỡng tham chiếu 0,50 phát hiện được 61,61% tổng số khách hàng vỡ nợ thực tế (so với mức khiêm tốn 35,82% ban đầu), đồng thời chỉ số PR-AUC vẫn thiết lập mức kỷ lục mới (0,5620).", indent=True)
     
     # 3.5
     add_heading2(doc, "3.5. Bảng tổng hợp Đánh giá mô hình và Lựa chọn mô hình phù hợp nhất")
@@ -630,7 +630,7 @@ def add_chapter_3_content(doc):
         ("XGBoost (Baseline)", "0,8201", "0,6766", "0,3582", "0,4684", "0,7792", "0,5611"),
         ("RF Default Tuned (Thresh 0,30)", "0,8206", "0,6785", "0,3597", "0,4702", "0,7773", "0,5610"),
         ("RF Balanced Tuned (Thresh 0,55)", "0,7764", "0,4956", "0,5950", "0,5408", "0,7753", "0,5584"),
-        ("XGBoost Tuned (Thresh 0,60) ★", "0,7686", "0,4820", "0,6161", "0,5409", "0,7769", "0,5620")
+        ("XGBoost Tuned (Thresh 0,60) ★", "0,7981", "0,5457", "0,5219", "0,5335", "0,7769", "0,5620")
     ]
     for r_idx, d in enumerate(data_10m, start=1):
         bold_r = (r_idx == 10)
@@ -660,8 +660,8 @@ def add_chapter_3_content(doc):
     cand_data = [
         ("PR-AUC trên tập Test", "0,5610", "0,5584", "0,5620 (Cao nhất toàn diện)"),
         ("Điểm CV PR-AUC (Độ ổn định)", "0,5656 (±0,0088)", "0,5627 (±0,0096)", "0,5646 (±0,0122)"),
-        ("Recall (Phát hiện vỡ nợ)", "0,3597", "0,5950", "0,6161 (Vượt trội nhất)"),
-        ("F1-Score tổng hợp", "0,4702", "0,5408", "0,5409 (Cao nhất)"),
+        ("Recall (Phát hiện vỡ nợ)", "0,3597", "0,5950", "0,5219 (0,60)"),
+        ("F1-Score tổng hợp", "0,4702", "0,5408", "0,5335 (0,60)"),
         ("ROC-AUC tổng thể", "0,7773", "0,7753", "0,7769"),
         ("Tương thích SHAP TreeExplainer", "Đạt chuẩn", "Đạt chuẩn", "Tối ưu hóa cao nhất")
     ]
@@ -673,7 +673,7 @@ def add_chapter_3_content(doc):
         for c in range(4):
             t_cand.cell(r_idx, c).width = col_w_cand[c]
             
-    add_body_para(doc, "Quyết định lựa chọn chính thức: Đề tài chính thức lựa chọn mô hình XGBoost Tuned với ngưỡng quyết định threshold = 0,60 làm mô hình tối ưu nhất (lưu trữ tại models/final_candidate_model.pkl). Mô hình đạt PR-AUC cao nhất (0,5620), đồng thời tối đa hóa tỷ lệ nhận diện khách hàng rủi ro với Recall đạt 61,61% và điểm F1 đạt 0,5409.", indent=True)
+    add_body_para(doc, "Quyết định lựa chọn chính thức: Đề tài chính thức lựa chọn mô hình XGBoost Tuned với ngưỡng quyết định threshold = 0,60 làm mô hình tối ưu nhất (lưu trữ tại models/final_candidate_model.pkl). Lựa chọn mô hình dựa trên CV PR-AUC và Train-OOF. Ngưỡng 0,60 đạt F1 Train-OOF 0,5461. Trên tập Test tại ngưỡng này, mô hình đạt PR-AUC 0,5620, Recall 52,19% và F1 0,5335.", indent=True)
     
     # 3.6
     add_heading2(doc, "3.6. Kết quả Thực nghiệm Giải thích mô hình bằng SHAP")
@@ -808,7 +808,7 @@ def add_chapter_3_content(doc):
     add_heading3(doc, "3.8.1. Tổng kết các kết quả chính đạt được")
     add_bullet_item(doc, "Xây dựng thành công quy trình Machine Learning Pipeline chuẩn hóa trên 30.000 mẫu dữ liệu UCI Credit Card, thực hiện kiểm duyệt, làm sạch và kiểm soát triệt để 7/7 tiêu chí rò rỉ dữ liệu.", bold_prefix="1. Về chuẩn hóa dữ liệu: ")
     add_bullet_item(doc, "Đề xuất và trích xuất thành công 10 đặc trưng tài chính mới. Bằng chứng SHAP xác nhận 4/10 biến quan trọng nhất là các biến mới, trong đó MAX_PAY_DELAY dẫn đầu toàn diện.", bold_prefix="2. Về Feature Engineering: ")
-    add_bullet_item(doc, "Mô hình XGBoost Tuned (ngưỡng 0,60) thiết lập kỷ lục PR-AUC cao nhất (0,5620) và Recall cao nhất (0,6161), giải quyết hiệu quả bài toán mất cân bằng dữ liệu.", bold_prefix="3. Về hiệu năng mô hình: ")
+    add_bullet_item(doc, "Mô hình XGBoost Tuned (ngưỡng 0,60) đạt PR-AUC 0,5620, Recall 0,5219 và F1 0,5335 trên tập Test.", bold_prefix="3. Về hiệu năng mô hình: ")
     add_bullet_item(doc, "Tích hợp thành công khung giải thích SHAP TreeExplainer, minh bạch hóa hoàn toàn cơ chế ra quyết định của mô hình cây phức tạp ở cả cấp độ toàn cục và cá thể.", bold_prefix="4. Về khả năng giải thích (XAI): ")
     add_bullet_item(doc, "Hiện thực hóa hệ thống ứng dụng Web DSS Prototype tương tác trực quan, vượt qua 6/6 bài kiểm thử tích hợp tự động với mã lỗi 0.", bold_prefix="5. Về sản phẩm ứng dụng: ")
     

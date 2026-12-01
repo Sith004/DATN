@@ -1,4 +1,4 @@
-model,best_cv_pr_auc,std
-Random Forest (Default) Tuned,0.5656,0.0088
-Random Forest (Balanced) Tuned,0.5627,0.0096
-XGBoost Tuned,0.5646,0.0122
+model,best_cv_pr_auc,std,oof_pr_auc,oof_roc_auc,oof_recall_050,oof_precision_050,oof_f1_050
+Random Forest (Default) Tuned,0.5656,0.0088,0.5635,0.7858,0.3637,0.6733,0.4723
+Random Forest (Balanced) Tuned,0.5627,0.0096,0.5603,0.7856,0.598,0.4932,0.5406
+XGBoost Tuned,0.5646,0.0122,0.5626,0.7862,0.6192,0.4831,0.5427

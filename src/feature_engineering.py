@@ -186,20 +186,22 @@ def verify_fe_datasets(X_train_fe, X_test_fe, y_train, y_test):
     
     return checks
 
+def load_fe_raw_split(raw_path=None):
+    """Reconstruct the Week 5 split before feature engineering or scaling."""
+    raw_data = load_raw_data(raw_path)
+    cleaned_data, _ = clean_duplicates(raw_data)
+    features, target = separate_features_target(map_categorical_anomalies(cleaned_data))
+    return split_train_test(features, target, test_size=0.20, random_state=42)
+
+
 def run_feature_engineering_pipeline():
     """
     Chạy toàn bộ quy trình Tuần 5: Feature Engineering & Preprocessing.
     """
     print("=== TUẦN 5: STARTING FEATURE ENGINEERING PIPELINE ===")
     
-    # 1. Load Raw & Basic Cleaning
-    df_raw = load_raw_data()
-    df_cleaned, num_dups = clean_duplicates(df_raw)
-    df_mapped = map_categorical_anomalies(df_cleaned)
-    X, y = separate_features_target(df_mapped)
-    
-    # 2. Train / Test Split BEFORE Scaling & Feature Engineering
-    X_train_raw, X_test_raw, y_train, y_test = split_train_test(X, y, test_size=0.20, random_state=42)
+    # 1–2. Load, clean, and split the raw data before scaling.
+    X_train_raw, X_test_raw, y_train, y_test = load_fe_raw_split()
     print(f"1. Raw Split (80/20): X_train_raw={X_train_raw.shape}, X_test_raw={X_test_raw.shape}")
     
     # 3. Feature Engineering on Raw Cleaned Features (Independently for Train and Test)

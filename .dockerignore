@@ -14,5 +14,11 @@ notebooks/
 mobile/
 tests/
 artifacts/
+backups/
+data/
+reports/figures/
+app.py
+scripts/
 DCCT_*
+~$*
 *.bat

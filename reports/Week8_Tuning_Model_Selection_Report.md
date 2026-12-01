@@ -1,4 +1,4 @@
-# WEEK 8 — HYPERPARAMETER TUNING & MODEL SELECTION
+# WEEK 8 — HYPERPARAMETER TUNING & MODEL SELECTION (LEAKAGE-FREE)
 
 > **Đề tài:** Nghiên cứu xây dựng mô hình Machine Learning trong đánh giá và dự báo rủi ro tín dụng khách hàng  
 > **Sinh viên:** Nguyễn Trọng Thể — MSSV: 1150080117  
@@ -6,15 +6,13 @@
 
 ---
 
-## 1. Mục tiêu
+## 1. Mục tiêu & Quy trình chuẩn (Zero Test Leakage)
 
-Tuần 8 thực hiện:
-1. Hyperparameter Tuning cho 3 mô hình ensemble đã xây dựng ở Tuần 7.
-2. Sử dụng `StratifiedKFold(n_splits=5)` với `RandomizedSearchCV` đảm bảo đúng phương pháp.
-3. Không sử dụng test set trong quá trình tuning (no-leakage).
-4. Phân tích class imbalance và xử lý phù hợp.
-5. Threshold analysis dùng out-of-fold predictions.
-6. Chọn model chính thức cho giai đoạn Week 9 SHAP/XAI.
+```text
+X_train / y_train → RandomizedSearchCV (5-fold) → CV PR-AUC & Train-OOF Metrics
+  → Official Model Selection (KHÔNG dùng Test) → OOF Threshold Selection (Train)
+  → Final Test Evaluation (X_test / y_test CHỈ dùng SAU KHI model & threshold đã khóa)
+```
 
 ---
 
@@ -34,7 +32,7 @@ Tuần 8 thực hiện:
 
 ---
 
-## 3. Baseline từ Week 7
+## 3. Baseline từ Week 7 (Test @ thr=0.50)
 
 | Model | Accuracy | Precision | Recall | F1 | ROC-AUC | PR-AUC |
 |-------|----------|-----------|--------|----|---------|--------|
@@ -42,44 +40,20 @@ Tuần 8 thực hiện:
 | Random Forest (Balanced) | 0.7973 | 0.5471 | 0.4864 | 0.5150 | 0.7661 | 0.5297 |
 | XGBoost (Baseline) | 0.8201 | 0.6766 | 0.3582 | 0.4684 | 0.7792 | 0.5611 |
 
-> **Lưu ý:** Đây là kết quả Week 7 dùng làm baseline. Model selection chính thức được thực hiện trong Week 8.
-
 ---
 
-## 4. Phương pháp Hyperparameter Tuning
+## 4. Cross-Validation & Train-OOF Metrics (Dùng cho Model Selection — Không dùng Test)
 
-### 4.1 Lý do chọn RandomizedSearchCV
+Chiến lược: `RandomizedSearchCV(n_iter=25, scoring='average_precision', cv=StratifiedKFold(n_splits=5, shuffle=True, random_state=42))` fit duy nhất trên `X_train, y_train`.
 
-GridSearchCV với không gian tìm kiếm lớn (nhiều hyperparameter) có thể tạo hàng nghìn combinations, gây thời gian chạy quá lâu. `RandomizedSearchCV` với `n_iter=25` cho phép khám phá không gian tham số đủ rộng trong thời gian hợp lý, phù hợp với điều kiện học thuật.
+| Model | CV PR-AUC (±Std) | OOF PR-AUC | OOF ROC-AUC | OOF Recall (@0.50) | OOF Precision (@0.50) | OOF F1 (@0.50) |
+|-------|------------------|------------|-------------|--------------------|-----------------------|----------------|
+| Random Forest (Default) Tuned | 0.5656 (±0.0088) | 0.5635 | 0.7858 | 0.3637 | 0.6733 | 0.4723 |
+| Random Forest (Balanced) Tuned | 0.5627 (±0.0096) | 0.5603 | 0.7856 | 0.5980 | 0.4932 | 0.5406 |
+| XGBoost Tuned | 0.5646 (±0.0122) | 0.5626 | 0.7862 | 0.6192 | 0.4831 | 0.5427 |
 
-### 4.2 Scoring metric
-
-Vì dữ liệu có hiện tượng mất cân bằng lớp (imbalance ratio ≈ 3.52:1), Accuracy không được sử dụng làm tiêu chí duy nhất để lựa chọn mô hình. **PR-AUC (average_precision)** được ưu tiên trong quá trình tuning, đồng thời Precision, Recall, F1 và ROC-AUC được sử dụng để đánh giá bổ sung.
-
-```python
-scoring='average_precision'  # PR-AUC — phù hợp với class imbalance
-```
-
----
-
-## 5. Cross-Validation Strategy
-
-```python
-StratifiedKFold(n_splits=5, shuffle=True, random_state=42)
-```
-
-- **Stratified**: Bảo toàn tỷ lệ class trong mỗi fold (~22.13% Default).
-- **n_splits=5**: Cân bằng giữa variance thấp và thời gian chạy.
-- **shuffle=True, random_state=42**: Đảm bảo reproducibility.
-- **Test set**: Hoàn toàn tách biệt — không được dùng trong CV.
-
----
-
-## 6. Random Forest (Default) — Tuning
-
-**Best CV PR-AUC:** 0.5656 (±0.0088)
-
-**Best Parameters:**
+### Best Parameters
+**Random Forest (Default) Tuned:**
 ```json
 {
   "n_estimators": 250,
@@ -89,23 +63,7 @@ StratifiedKFold(n_splits=5, shuffle=True, random_state=42)
   "max_depth": 10
 }
 ```
-
-| Metric | Before Tuning | After Tuning | Δ |
-|--------|--------------|-------------|---|
-| ACCURACY | 0.8143 | 0.8206 | +0.0063 |
-| PRECISION | 0.6364 | 0.6785 | +0.0421 |
-| RECALL | 0.3748 | 0.3597 | -0.0151 |
-| F1 | 0.4718 | 0.4702 | -0.0016 |
-| ROC-AUC | 0.7659 | 0.7773 | +0.0114 |
-| PR-AUC | 0.5381 | 0.5610 | +0.0229 |
-
----
-
-## 7. Random Forest (Balanced) — Tuning
-
-**Best CV PR-AUC:** 0.5627 (±0.0096)
-
-**Best Parameters:**
+**Random Forest (Balanced) Tuned:**
 ```json
 {
   "n_estimators": 250,
@@ -115,23 +73,7 @@ StratifiedKFold(n_splits=5, shuffle=True, random_state=42)
   "max_depth": 10
 }
 ```
-
-| Metric | Before Tuning | After Tuning | Δ |
-|--------|--------------|-------------|---|
-| ACCURACY | 0.7973 | 0.7764 | -0.0209 |
-| PRECISION | 0.5471 | 0.4956 | -0.0515 |
-| RECALL | 0.4864 | 0.5950 | +0.1086 |
-| F1 | 0.5150 | 0.5408 | +0.0258 |
-| ROC-AUC | 0.7661 | 0.7753 | +0.0092 |
-| PR-AUC | 0.5297 | 0.5584 | +0.0287 |
-
----
-
-## 8. XGBoost — Tuning
-
-**Best CV PR-AUC:** 0.5646 (±0.0122)
-
-**Best Parameters:**
+**XGBoost Tuned:**
 ```json
 {
   "subsample": 0.6,
@@ -146,53 +88,63 @@ StratifiedKFold(n_splits=5, shuffle=True, random_state=42)
 }
 ```
 
-| Metric | Before Tuning | After Tuning | Δ |
-|--------|--------------|-------------|---|
-| ACCURACY | 0.8201 | 0.7686 | -0.0515 |
-| PRECISION | 0.6766 | 0.4820 | -0.1946 |
-| RECALL | 0.3582 | 0.6161 | +0.2579 |
-| F1 | 0.4684 | 0.5409 | +0.0725 |
-| ROC-AUC | 0.7792 | 0.7769 | -0.0023 |
-| PR-AUC | 0.5611 | 0.5620 | +0.0009 |
+---
+
+## 5. Official Model Selection (Zero Test Leakage)
+
+- **Selection Rule:** Primary: CV PR-AUC (Stratified 5-fold average_precision) with 1-SE near-tie tolerance; Secondary tie-breaker (Train-OOF @0.50): (oof_f1_050, oof_recall_050, oof_roc_auc, cv_pr_auc). Zero test metrics used.
+- **Top CV PR-AUC Model:** `Random Forest (Default) Tuned` (`0.5656 ± 0.0088`)
+- **1-SE Tolerance:** `0.0039`
+- **Near-Tied Candidates (within 1-SE):** Random Forest (Default) Tuned, Random Forest (Balanced) Tuned, XGBoost Tuned
+- **Chênh lệch CV PR-AUC so với model đứng đầu:** `{'Random Forest (Default) Tuned': 0.0, 'Random Forest (Balanced) Tuned': -0.002901, 'XGBoost Tuned': -0.001018}`
+- **Official Selected Model:** **`XGBoost Tuned`** (chọn qua Secondary Train-OOF criteria: cao nhất về OOF F1 `@0.50` = `0.5427`, OOF Recall `@0.50` = `0.6192`, và OOF ROC-AUC = `0.7862`; không dùng bất kỳ dữ liệu Test nào).
 
 ---
 
-## 9. Xử lý Class Imbalance
+## 6. Threshold Analysis (Out-of-Fold trên Train — Không dùng Test)
 
-### 9.1 Phương pháp sử dụng
+| Model | Best Threshold (max OOF F1) | OOF Precision | OOF Recall | OOF F1 | OOF Accuracy |
+|-------|-----------------------------|---------------|------------|--------|--------------|
+| Random Forest (Default) Tuned | 0.30 | 0.5424 | 0.5486 | 0.5455 | 0.7977 |
+| Random Forest (Balanced) Tuned | 0.55 | 0.5350 | 0.5584 | 0.5465 | 0.7949 |
+| XGBoost Tuned | 0.60 | 0.5608 | 0.5321 | 0.5461 | 0.8043 |
 
-**Hướng A — Class Weight (được sử dụng):**
-- `Random Forest (Balanced)`: `class_weight='balanced'` — điều chỉnh trọng số sample theo nghịch đảo tần suất class.
-- `XGBoost`: `scale_pos_weight` = neg/pos ≈ 3.52 — tương đương với class_weight='balanced' trong XGBoost.
-
-**Hướng B — SMOTE (không áp dụng):**
-- `imbalanced-learn` chưa được cài trong môi trường `.venv` của project.
-- SMOTE không được áp dụng trong Week 8 để tránh thêm dependency không cần thiết.
-- Class-weight là phương pháp chính. SMOTE được ghi nhận là thí nghiệm bổ sung có thể thực hiện ở giai đoạn sau nếu cần.
-
-### 9.2 Lý do ưu tiên class_weight
-
-- Không cần tạo synthetic samples — ít rủi ro overfitting.
-- Tương thích trực tiếp với RandomizedSearchCV.
-- Reproducible và không thay đổi phân phối data gốc.
-- Phù hợp với mục tiêu học thuật của đồ án.
+**Ngưỡng chính thức của `XGBoost Tuned`:** `0.60` (tìm từ `cross_val_predict` trên `X_train, y_train`).
 
 ---
 
-## 10. Before vs After Tuning
+## 7. Final Test Set Evaluation (Thực hiện SAU Model Selection & Threshold Selection)
 
-| Model | Metric | Before | After | Δ |
-|-------|--------|--------|-------|---|
-| RF (Default) Tuned | PR-AUC | 0.5381 | 0.5610 | +0.0229 |
-| RF (Default) Tuned | ROC-AUC | 0.7659 | 0.7773 | +0.0114 |
-| RF (Default) Tuned | F1 | 0.4718 | 0.4702 | -0.0016 |
-| RF (Default) Tuned | RECALL | 0.3748 | 0.3597 | -0.0151 |
-| RF (Default) Tuned | PRECISION | 0.6364 | 0.6785 | +0.0421 |
-| RF (Balanced) Tuned | PR-AUC | 0.5297 | 0.5584 | +0.0287 |
-| RF (Balanced) Tuned | ROC-AUC | 0.7661 | 0.7753 | +0.0092 |
-| RF (Balanced) Tuned | F1 | 0.5150 | 0.5408 | +0.0258 |
-| RF (Balanced) Tuned | RECALL | 0.4864 | 0.5950 | +0.1086 |
-| RF (Balanced) Tuned | PRECISION | 0.5471 | 0.4956 | -0.0515 |
+### 7.1 Final Test Metrics tại Official OOF Threshold (Tách biệt hoàn toàn khỏi thr=0.50)
+
+| Model | Threshold | Accuracy | Precision | Recall | F1 | ROC-AUC | PR-AUC |
+|-------|-----------|----------|-----------|--------|----|---------|--------|
+| Random Forest (Default) Tuned | 0.30 | 0.7941 | 0.5348 | 0.5332 | 0.5340 | 0.7773 | 0.5610 |
+| Random Forest (Balanced) Tuned | 0.55 | 0.7918 | 0.5281 | 0.5520 | 0.5398 | 0.7753 | 0.5584 |
+| XGBoost Tuned ★ | 0.60 | 0.7981 | 0.5457 | 0.5219 | 0.5335 | 0.7769 | 0.5620 |
+
+### 7.2 Test Metrics tham chiếu tại Default Threshold = 0.50 (So sánh với Week 7 Baseline)
+
+| Model | Threshold | Accuracy | Precision | Recall | F1 | ROC-AUC | PR-AUC |
+|-------|-----------|----------|-----------|--------|----|---------|--------|
+| Random Forest (Default) Tuned | 0.50 | 0.8206 | 0.6785 | 0.3597 | 0.4702 | 0.7773 | 0.5610 |
+| Random Forest (Balanced) Tuned | 0.50 | 0.7764 | 0.4956 | 0.5950 | 0.5408 | 0.7753 | 0.5584 |
+| XGBoost Tuned | 0.50 | 0.7686 | 0.4820 | 0.6161 | 0.5409 | 0.7769 | 0.5620 |
+
+### 7.3 Before vs After Tuning (Test @ threshold=0.50)
+
+| Model | Metric | Before (Week 7) | After (Week 8 @0.50) | Δ |
+|-------|--------|-----------------|----------------------|---|
+| Random Forest (Default) Tuned | PR-AUC | 0.5381 | 0.5610 | +0.0229 |
+| Random Forest (Default) Tuned | ROC-AUC | 0.7659 | 0.7773 | +0.0114 |
+| Random Forest (Default) Tuned | F1 | 0.4718 | 0.4702 | -0.0016 |
+| Random Forest (Default) Tuned | RECALL | 0.3748 | 0.3597 | -0.0151 |
+| Random Forest (Default) Tuned | PRECISION | 0.6364 | 0.6785 | +0.0421 |
+| Random Forest (Balanced) Tuned | PR-AUC | 0.5297 | 0.5584 | +0.0287 |
+| Random Forest (Balanced) Tuned | ROC-AUC | 0.7661 | 0.7753 | +0.0092 |
+| Random Forest (Balanced) Tuned | F1 | 0.5150 | 0.5408 | +0.0258 |
+| Random Forest (Balanced) Tuned | RECALL | 0.4864 | 0.5950 | +0.1086 |
+| Random Forest (Balanced) Tuned | PRECISION | 0.5471 | 0.4956 | -0.0515 |
 | XGBoost Tuned | PR-AUC | 0.5611 | 0.5620 | +0.0009 |
 | XGBoost Tuned | ROC-AUC | 0.7792 | 0.7769 | -0.0023 |
 | XGBoost Tuned | F1 | 0.4684 | 0.5409 | +0.0725 |
@@ -201,92 +153,29 @@ StratifiedKFold(n_splits=5, shuffle=True, random_state=42)
 
 ---
 
-## 11. Threshold Analysis
-
-Threshold analysis sử dụng **out-of-fold predictions** trên training data (không phải test set) để đảm bảo no-leakage.
-
-| Model | Best Threshold (OOF F1) |
-|-------|------------------------|
-| Random Forest (Default) Tuned | 0.30 |
-| Random Forest (Balanced) Tuned | 0.55 |
-| XGBoost Tuned | 0.60 |
-
-Threshold mặc định (0.50) không nhất thiết là tối ưu với dữ liệu mất cân bằng. Việc điều chỉnh threshold cho phép kiểm soát trade-off Recall/Precision theo mục tiêu nghiệp vụ.
-
-> **Lưu ý nghiệp vụ:** Trong bài toán credit default, False Negative (bỏ sót khách hàng có nguy cơ vỡ nợ) thường có chi phí cao hơn False Positive. Threshold thấp hơn tăng Recall nhưng giảm Precision — cần xem xét theo cost matrix thực tế của ngân hàng (chưa có trong dataset này).
-
----
-
-## 12. Final Model Selection
-
-### 12.1 Tiêu chí lựa chọn
-
-**Primary:** PR-AUC (quan trọng nhất với class imbalance)  
-**Secondary:** ROC-AUC, Recall, Precision, F1  
-**Additional:** CV stability, Model complexity, Khả năng giải thích bằng SHAP  
-
-### 12.2 So sánh tất cả model tuned
-
-| Model | PR-AUC | ROC-AUC | Recall | F1 | CV PR-AUC |
-|-------|--------|---------|--------|----|-----------|
-| Random Forest (Default) Tuned | 0.5610 | 0.7773 | 0.3597 | 0.4702 | 0.5656 |
-| Random Forest (Balanced) Tuned | 0.5584 | 0.7753 | 0.5950 | 0.5408 | 0.5627 |
-| XGBoost Tuned | 0.5620 | 0.7769 | 0.6161 | 0.5409 | 0.5646 |
-
-### 12.3 Model được chọn
-
-**Official Final Candidate Model for Week 9 SHAP/XAI:**  
-**`XGBoost Tuned`**
-
-**Threshold:** `0.60`
-
-> **Lý do lựa chọn:** Model được chọn dựa trên PR-AUC cao nhất trên test set và CV score ổn định. Trong bối cảnh dataset mất cân bằng, PR-AUC phản ánh chính xác hơn khả năng phân biệt class Default. Mô hình cũng có khả năng cung cấp feature importance và tương thích với SHAP (TreeExplainer) cho giai đoạn Week 9.
-
-> **Giới hạn kết luận:** Kết quả phụ thuộc vào dataset UCI Credit Card và pipeline preprocessing đã thiết lập. Chưa có external validation. Threshold được chọn dựa trên OOF F1, không có cost matrix thực tế của ngân hàng.
-
----
-
-## 13. Leakage Audit
+## 8. Leakage Audit (Programmatic Verification)
 
 **Kết quả tổng hợp: ✓ PASS**
 
-| Check | Kết quả |
-|-------|---------|
-| Check 1: Test set không dùng trong hyperparameter tuning | ✓ PASS |
-| Check 2: Test set không dùng để chọn threshold | ✓ PASS |
-| Check 3: Scaler chỉ fit trên training data (Week 5) | ✓ PASS |
-| Check 4: SMOTE chỉ chạy trong training fold (N/A — không dùng) | ✓ PASS |
-| Check 5: StratifiedKFold được sử dụng | ✓ PASS |
-| Check 6: Target/test info không tạo feature | ✓ PASS |
-| Check 7: Final test evaluation sau model selection | ✓ PASS |
+| Check | Trạng thái | Bằng chứng thực thi |
+|-------|-----------|---------------------|
+| Check 1: Test set không dùng trong hyperparameter tuning | PASS | `tuning_n=[23972, 23972, 23972], train_n=23972, order=0->4` |
+| Check 2: Model selection không dùng X_test/y_test hoặc Test metrics | PASS | `sig=['cv_oof_candidates', 'n_splits'], order=2->4, locked=XGBoost Tuned` |
+| Check 3: Threshold tuning chỉ dùng Train OOF (không dùng Test) | PASS | `oof_len=23972, y_train_len=23972, order=3->4` |
+| Check 4: RobustScaler fit chỉ trên X_train (empirical + Week 5) | PASS | `n_feat=22, train_med_err=5.07e-17, test_med_err=0.0248` |
+| Check 5: SMOTE không rò rỉ (N/A — không dùng SMOTE) | PASS | `SMOTE=False, X_train rows=23972` |
+| Check 6: StratifiedKFold(n_splits=5, shuffle=True) được sử dụng | PASS | `StratifiedKFold(n_splits=5, random_state=42, shuffle=True)` |
+| Check 7: Final test evaluation chỉ chạy sau model & threshold selection | PASS | `actual_order=['cv_tuning', 'train_oof_evaluation', 'model_selection', 'oof_threshold_selection', 'test_evaluation']` |
+| Data: Target không trong X_train/X_test | PASS | `` |
+| Data: ID không trong X_train/X_test | PASS | `` |
+| Data: Không có NaN | PASS | `nan=0` |
+| Data: Không có Inf | PASS | `inf=0` |
+| Data: Feature consistency train/test | PASS | `cols=33` |
 
 ---
 
-## 14. Limitations
+## 9. Kết luận Week 8
 
-- Dataset nguồn: UCI Credit Card Clients (Taiwan, 2005) — không đại diện cho toàn bộ thị trường tín dụng.
-- Class imbalance (22.13% Default) ảnh hưởng đến Recall — mô hình có xu hướng underpredict class minority.
-- Không có cost matrix thực tế của ngân hàng — threshold được chọn dựa trên F1 OOF, không phải chi phí nghiệp vụ.
-- Hyperparameter tuning thực hiện với n_iter=25 — không đảm bảo tìm được global optimum trong không gian tham số.
-- SMOTE không được thử nghiệm — có thể cải thiện Recall nhưng cần cẩn thận về overfitting.
-- Chưa có external validation trên dataset độc lập.
-- Chưa triển khai production — kết quả chỉ trong phạm vi thí nghiệm học thuật.
-- Feature importance (Week 9 SHAP) có thể thay đổi kết luận về mức độ ảnh hưởng.
-
----
-
-## 15. Kết luận Week 8
-
-Tuần 8 đã hoàn thành:
-1. Hyperparameter Tuning cho 3 mô hình ensemble sử dụng `RandomizedSearchCV` và `StratifiedKFold(5)`.
-2. Tuning được thực hiện với scoring `average_precision` (PR-AUC) phù hợp với dataset mất cân bằng.
-3. Test set được giữ hoàn toàn độc lập — không tham gia vào quá trình tuning hoặc chọn threshold.
-4. Threshold analysis sử dụng out-of-fold predictions trên training data.
-5. Model chính thức được chọn: **XGBoost Tuned** (threshold=0.60).
-6. Leakage audit: PASS.
-
-Giai đoạn tiếp theo **(Tuần 9)** sẽ thực hiện **SHAP / Explainable AI** để giải thích cơ chế hoạt động của model được chọn.
-
----
-
-*Báo cáo được tạo tự động từ kết quả chạy thực tế — không có số liệu giả.*
+- **Selected Model:** `XGBoost Tuned` (`models/final_candidate_model.pkl`)
+- **Official Threshold:** `0.60` (OOF F1 on Train)
+- **Leakage Status:** Zero Test Leakage — Test set chỉ được sử dụng sau khi Model Selection và Threshold Selection đã hoàn tất.

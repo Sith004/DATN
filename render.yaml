@@ -1,0 +1,30 @@
+# ==============================================================================
+# RENDER BLUEPRINT CONFIGURATION - FASTAPI BACKEND (CREDIT RISK ML)
+# Đồ án Tốt nghiệp: Nguyễn Trọng Thể - MSSV: 1150080117
+# Lưu ý: KHÔNG điền DATABASE_URL hay mật khẩu trực tiếp vào file này.
+#        Thiết lập DATABASE_URL (Supabase Connection URI) và CORS_ORIGINS
+#        trực tiếp trên Render Dashboard -> Environment.
+# ==============================================================================
+
+services:
+  - type: web
+    name: credit-risk-datn-api
+    runtime: docker
+    plan: free
+    region: singapore
+    dockerfilePath: ./Dockerfile
+    dockerContext: .
+    healthCheckPath: /health
+    autoDeploy: false
+    envVars:
+      - key: ENV
+        value: production
+      - key: DB_SSLMODE
+        value: require
+      - key: DB_CONNECT_TIMEOUT
+        value: "5"
+      - key: CORS_ORIGINS
+        value: https://web-pink-nine-ekei4wlhzj.vercel.app
+      - key: DATABASE_URL
+        sync: false
+

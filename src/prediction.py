@@ -5,7 +5,7 @@ Week 10 — Credit Risk Prediction Module for Streamlit App.
 
 Provides:
 - Feature Engineering (identical logic to training Week 5)
-- Scaler loading/fitting from training data
+- Verified scaler loading and explicit reconstruction from unscaled training data
 - Single-customer prediction with XGBoost Tuned model
 - SHAP explanation for individual prediction
 
@@ -29,12 +29,23 @@ Feature order (33 features, verified from X_train_fe.csv and week8_model_selecti
 13. PAY_AMT5          26. PAY_0
 """
 
+from hashlib import sha256
 from pathlib import Path
+from tempfile import NamedTemporaryFile
 import numpy as np
 import pandas as pd
 import pickle
 import json
 import joblib
+from sklearn.preprocessing import RobustScaler
+
+if __name__ == "__main__" and not __package__:
+    import sys
+
+    # Support the existing direct-script entry point as well as python -m src.prediction.
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+
+from src.feature_engineering import build_fe_preprocessing_pipeline, engineer_features, load_fe_raw_split
 
 # ── Paths ──────────────────────────────────────────────────────────────────
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
@@ -42,7 +53,10 @@ PROJECT_ROOT = Path(__file__).resolve().parent.parent
 MODEL_PATH       = PROJECT_ROOT / "models" / "final_candidate_model.pkl"
 SCALER_PATH      = PROJECT_ROOT / "models" / "robust_scaler.pkl"
 META_PATH        = PROJECT_ROOT / "reports" / "week8_model_selection_meta.json"
-X_TRAIN_FE_PATH  = PROJECT_ROOT / "data" / "processed" / "X_train_fe.csv"
+RAW_DATA_PATH    = PROJECT_ROOT / "data" / "raw" / "UCI_Credit_Card.csv"
+
+# SHA-256 of the verified center_ and scale_, encoded as little-endian float64.
+SCALER_PARAMETERS_SHA256 = "51ccf32b8d0741ba1d24449ef1c08506038dcef020dcb25a15101b7f7ccbcb1d"
 SHAP_SUMMARY     = PROJECT_ROOT / "reports" / "week9_shap_summary.json"
 
 # ── Official threshold (Week 8 selection) ──────────────────────────────────
@@ -161,33 +175,59 @@ def map_categorical(edu: int, marriage: int):
     return edu_mapped, mar_mapped
 
 
-# ── Scaler: build and save from X_train_fe.csv ────────────────────────────
-def build_and_save_scaler() -> object:
-    """
-    Fit a RobustScaler on X_train_fe (numerical columns only) and save to disk.
-    This preserves the original training distribution for scaling new inputs.
+# ── Scaler reconstruction and validation ────────────────────────────────────
+def _validate_scaler(scaler):
+    if not isinstance(scaler, RobustScaler):
+        raise ValueError("Expected a fitted RobustScaler")
+    pipeline, numerical_columns, passthrough_columns = build_fe_preprocessing_pipeline()
+    expected_scaler = pipeline.transformers[0][1]
+    if (
+        list(getattr(scaler, "feature_names_in_", [])) != NUM_COLS
+        or FEATURE_ORDER != numerical_columns + passthrough_columns
+        or scaler.get_params() != expected_scaler.get_params()
+    ):
+        raise ValueError("Scaler columns or configuration differ from the Week 5 pipeline")
 
-    Called once to create models/robust_scaler.pkl.
-    """
-    from sklearn.preprocessing import RobustScaler
+    parameters = np.asarray([scaler.center_, scaler.scale_], dtype="<f8")
+    if (
+        parameters.shape != (2, len(NUM_COLS))
+        or sha256(parameters.tobytes()).hexdigest() != SCALER_PARAMETERS_SHA256
+    ):
+        raise ValueError("Fitted scaler parameters differ from the verified model preprocessing")
+    return scaler
 
-    print(f"Loading X_train_fe from {X_TRAIN_FE_PATH} ...")
-    X_train_fe = pd.read_csv(X_TRAIN_FE_PATH, usecols=NUM_COLS)
 
-    scaler = RobustScaler()
-    scaler.fit(X_train_fe[NUM_COLS])
+def build_and_save_scaler(output_path=SCALER_PATH):
+    """Explicitly reconstruct the scaler from the original, unscaled Train split."""
+    train_raw, _, _, _ = load_fe_raw_split(RAW_DATA_PATH)
+    pipeline, _, _ = build_fe_preprocessing_pipeline()
+    pipeline.fit(engineer_features(train_raw))
+    scaler = _validate_scaler(pipeline.named_transformers_["num"])
 
-    joblib.dump(scaler, SCALER_PATH)
-    print(f"Scaler saved to {SCALER_PATH}")
+    destination = Path(output_path)
+    with NamedTemporaryFile(dir=destination.parent, suffix=".pkl", delete=False) as temporary:
+        staged = Path(temporary.name)
+    try:
+        joblib.dump(scaler, staged)
+        _validate_scaler(joblib.load(staged))
+        staged.replace(destination)
+    finally:
+        staged.unlink(missing_ok=True)
     return scaler
 
 
 def load_scaler():
-    """Load the pre-fitted RobustScaler. Build it if not yet created."""
-    if not SCALER_PATH.exists():
-        print("[INFO] Scaler not found — building from X_train_fe.csv ...")
-        return build_and_save_scaler()
-    return joblib.load(SCALER_PATH)
+    """Load the verified runtime artifact. Training data is never used at runtime."""
+    if not SCALER_PATH.is_file():
+        raise FileNotFoundError(
+            f"Missing verified RobustScaler: {SCALER_PATH}. Restore the verified artifact."
+        )
+    try:
+        return _validate_scaler(joblib.load(SCALER_PATH))
+    except Exception as exc:
+        raise RuntimeError(
+            f"Invalid RobustScaler at {SCALER_PATH}: {exc}. Restore the verified artifact."
+        ) from exc
 
 
 # ── Model loading ──────────────────────────────────────────────────────────

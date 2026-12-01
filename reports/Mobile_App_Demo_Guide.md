@@ -108,13 +108,13 @@ File APK debug đã được biên dịch sẵn tại:
    * **Kịch bản 1: Khách hàng Bình thường (Normal Customer)**
      - Nhấn chip `Bình thường (Low Risk)`.
      - Nhấn `TIẾN HÀNH DỰ BÁO RỦI RO`.
-     - Kết quả hiển thị: Xác suất ~ **11.89%**, Nhãn **✅ NON-DEFAULT**, Mức độ: **Low Risk**.
+     - Kết quả hiển thị: Xác suất ~ **13.94%**, Nhãn **✅ NON-DEFAULT**, Mức độ: **Low Risk**.
      - Thông báo cơ sở dữ liệu: `PostgreSQL: Đã lưu bản ghi #ID an toàn`.
    * **Kịch bản 2: Khách hàng Rủi ro cao (High Risk Customer)**
      - Quay lại và nhấn chip `Rủi ro cao (High Risk)`.
      - Nhấn `TIẾN HÀNH DỰ BÁO RỦI RO`.
-     - Kết quả hiển thị: Xác suất ~ **78.22%**, Nhãn **⚠️ DEFAULT**, Mức độ: **High Risk** (màu đỏ nổi bật).
-     - Xem bảng phân tích giải thích SHAP: Các biến `PAY_0`, `UTILIZATION_RATE` đẩy mức độ rủi ro lên.
+     - Kết quả hiển thị: Xác suất ~ **75.70%**, Nhãn **⚠️ DEFAULT**, Mức độ: **High Risk** (màu đỏ nổi bật).
+     - Xem bảng phân tích giải thích SHAP: Các yếu tố xếp đầu theo độ lớn SHAP gồm `MAX_PAY_DELAY`, `PAY_0` và `COUNT_LATE_PAYMENT`.
 
 ---
 

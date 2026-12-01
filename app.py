@@ -213,10 +213,10 @@ with st.sidebar:
         unsafe_allow_html=True,
     )
 
-    st.markdown("**Hiệu suất trên tập test (Week 8):**")
+    st.markdown("**Hiệu suất trên tập test tại ngưỡng 0.60 (Week 8):**")
     perf_data = {
         "Metric": ["Accuracy", "Precision", "Recall", "F1-Score", "ROC-AUC", "PR-AUC"],
-        "Value":  [0.7686,     0.4820,      0.6161,   0.5409,    0.7769,    0.5620],
+        "Value":  [0.7981,     0.5457,      0.5219,   0.5335,    0.7769,    0.5620],
     }
     st.dataframe(
         pd.DataFrame(perf_data).set_index("Metric"),
@@ -777,7 +777,7 @@ with tab_about:
             ### 🤖 Mô hình chính thức
             - **XGBoost Tuned** — được chọn tại Week 8 theo tiêu chí PR-AUC
             - **Ngưỡng phân loại:** threshold = 0.60 (OOF analysis, không dùng test set)
-            - **Recall = 0.6161** — bắt được 61.61% trường hợp Default thực tế
+            - **Recall = 0.5219** — phát hiện 52.19% trường hợp Default thực tế
 
             ### 🔬 Explainability (Week 9)
             - **Phương pháp:** SHAP TreeExplainer (exact Shapley values)

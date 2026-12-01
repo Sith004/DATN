@@ -3,7 +3,7 @@
 # Đề tài Đồ án Tốt nghiệp: Nguyễn Trọng Thể - MSSV: 1150080117
 # ==============================================================================
 
-FROM python:3.11-slim
+FROM python:3.14.4-slim
 
 # Thiết lập biến môi trường Python
 ENV PYTHONDONTWRITEBYTECODE=1 \
@@ -16,13 +16,15 @@ WORKDIR /app
 RUN apt-get update && apt-get install -y --no-install-recommends curl \
     && rm -rf /var/lib/apt/lists/*
 
-# Cài đặt Python dependencies
-COPY requirements.txt .
+# Cài đặt Python dependencies (phiên bản production đã khóa khớp Python 3.14.4)
+COPY requirements-prod.txt .
 RUN pip install --no-cache-dir --upgrade pip && \
-    pip install --no-cache-dir -r requirements.txt
+    pip install --no-cache-dir -r requirements-prod.txt
 
-# Sao chép mã nguồn và mô hình Machine Learning đã huấn luyện
-COPY models/ ./models/
+# Sao chép mã nguồn, metadata và artifact mô hình chính thức
+COPY models/final_candidate_model.pkl ./models/final_candidate_model.pkl
+COPY models/robust_scaler.pkl ./models/robust_scaler.pkl
+COPY reports/week8_model_selection_meta.json ./reports/week8_model_selection_meta.json
 COPY src/ ./src/
 COPY api/ ./api/
 

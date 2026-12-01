@@ -3,6 +3,9 @@
 .env.*
 !.env.example
 
+# Vercel local link metadata
+.vercel/
+
 # Python virtual environment
 .venv/
 venv/

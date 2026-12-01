@@ -264,7 +264,7 @@ Bảng 3.8. Siêu tham số tối ưu và điểm CV cho 3 mô hình Ensemble sa
 
 Bảng 3.9. Hiệu năng XGBoost trên tập Test: trước và sau Hyperparameter Tuning
 
-| Chỉ số | Trước Tuning | Sau Tuning | Thay đổi |
+| Chỉ số | Trước Tuning (0,50) | Sau Tuning (0,50, tham chiếu) | Thay đổi |
 |---|---|---|---|
 | Accuracy | 0,8201 | **0,7686** | -0,0515 |
 | Precision | 0,6766 | **0,4820** | -0,1946 |
@@ -273,7 +273,7 @@ Bảng 3.9. Hiệu năng XGBoost trên tập Test: trước và sau Hyperparamet
 | ROC-AUC | 0,7792 | **0,7769** | -0,0023 |
 | PR-AUC | 0,5611 | **0,5620** | **+0,0009** |
 
-**Phân tích:** Sau tuning với threshold=0,60, XGBoost Tuned hi sinh Accuracy và Precision để đổi lấy Recall tăng mạnh từ 0,3582 lên 0,6161 (+25,79 điểm phần trăm). Điều này thể hiện rõ đánh đổi nghiệp vụ: phát hiện thêm 61,61% khách hàng vỡ nợ thực sự, chấp nhận cảnh báo nhầm một số khách hàng tốt (FP tăng). PR-AUC vẫn đạt cao nhất toàn hệ thống (0,5620).
+**Phân tích:** Ở ngưỡng tham chiếu 0,50, Recall trên tập Test tăng từ 0,3582 ở XGBoost Baseline lên 0,6161 ở XGBoost Tuned (+25,79 điểm phần trăm). Tại ngưỡng vận hành 0,60, XGBoost Tuned đạt Accuracy 0,7981, Precision 0,5457, Recall 0,5219 và F1 0,5335. PR-AUC (Average Precision) đạt 0,5620.
 
 ---
 
@@ -296,7 +296,7 @@ Bảng 3.10. Bảng tổng hợp so sánh hiệu năng toàn bộ mô hình trê
 | XGBoost Baseline | 0,8201 | 0,6766 | 0,3582 | 0,4684 | 0,7792 | 0,5611 |
 | RF Default Tuned | 0,8206 | 0,6785 | 0,3597 | 0,4702 | 0,7773 | 0,5610 |
 | RF Balanced Tuned | 0,7764 | 0,4956 | 0,5950 | 0,5408 | 0,7753 | 0,5584 |
-| **XGBoost Tuned** ⭐ | **0,7686** | **0,4820** | **0,6161** | **0,5409** | **0,7769** | **0,5620** |
+| **XGBoost Tuned (0,60)** ⭐ | **0,7981** | **0,5457** | **0,5219** | **0,5335** | **0,7769** | **0,5620** |
 
 *[Chèn Hình 3.6: Feature Importance Random Forest — nguồn: `reports/figures/week7_random_forest_feature_importance.png`]*  
 *[Chèn Hình 3.7: Feature Importance XGBoost — nguồn: `reports/figures/week7_xgboost_feature_importance.png`]*
@@ -309,17 +309,16 @@ Bảng 3.11. So sánh 3 mô hình Tuned theo tiêu chí lựa chọn
 |---|---|---|---|
 | **PR-AUC** (Test) | 0,5610 | 0,5584 | **0,5620** ★ |
 | **CV PR-AUC** | 0,5656 | 0,5627 | **0,5646** |
-| **Recall** | 0,3597 | 0,5950 | **0,6161** ★ |
-| F1-Score | 0,4702 | 0,5408 | **0,5409** |
+| **Recall** | 0,3597 | 0,5950 | **0,5219** (0,60) |
+| F1-Score | 0,4702 | 0,5408 | **0,5335** (0,60) |
 | ROC-AUC | 0,7773 | 0,7753 | 0,7769 |
 | Tương thích SHAP TreeExplainer | ✓ | ✓ | ✓ |
 
 **Quyết định lựa chọn:**  
 **XGBoost Tuned với threshold = 0,60** được lựa chọn là mô hình chính thức (`final_candidate_model.pkl`) vì:
-1. **PR-AUC cao nhất** (0,5620) trong tất cả các cấu hình đã thử nghiệm.
-2. **Recall cao nhất** (0,6161) — phát hiện 61,61% khách hàng vỡ nợ thực tế, vượt trội so với mọi cấu hình khác.
-3. CV PR-AUC ổn định (0,5646 ± 0,0122) — kết quả đáng tin cậy.
-4. Tương thích hoàn hảo với SHAP TreeExplainer.
+1. XGBoost Tuned đạt CV PR-AUC 0,5646 và nằm trong nhóm 1-SE. Trong nhóm, mô hình được chọn theo F1, Recall và ROC-AUC Train-OOF tham chiếu tại 0,50.
+2. Ngưỡng vận hành 0,60 đạt F1 Train-OOF cao nhất (0,5461) trong dải ngưỡng khảo sát.
+3. Sau khi khóa mô hình và ngưỡng, đánh giá trên Test ghi nhận Recall 52,19%, F1 0,5335 và PR-AUC 0,5620.
 
 > **Lưu ý giới hạn:** Ngưỡng 0,60 được chọn dựa trên tối ưu OOF F1 trên tập Train (không dùng Test). Trong triển khai thực tế, ngưỡng cần điều chỉnh theo cost matrix cụ thể của từng tổ chức tín dụng.
 
@@ -383,7 +382,7 @@ Bảng 3.13. Tóm tắt kết quả giải thích cá thể 3 hồ sơ đại di
 *[Chèn Hình 3.13: Waterfall Plot — Ca Low Risk — nguồn: `reports/figures/week9_waterfall_low_risk.png`]*  
 *[Chèn Hình 3.14: Waterfall Plot — Ca Near Threshold — nguồn: `reports/figures/week9_waterfall_near_threshold.png`]*
 
-**Ca Near Threshold (idx=1753, prob=0,6001)** là ví dụ điển hình về trade-off khi chọn ngưỡng thấp (0,60 thay vì 0,50): mô hình phát hiện thêm nhiều Default thật, nhưng cũng phân loại sai một số khách hàng biên giới. Đây là hậu quả tất yếu của việc tối ưu Recall và là trade-off cần cân nhắc trong nghiệp vụ thực tế.
+**Ca Near Threshold (idx=1753, prob=0,6001)** minh họa một dự báo Default sai sát ngưỡng 0,60. Khi tăng ngưỡng của cùng một mô hình từ 0,50 lên 0,60, trên tập Test số FP giảm từ 878 xuống 576 và số FN tăng từ 509 lên 634.
 
 ---
 
@@ -443,7 +442,7 @@ Bảng 3.14. Kết quả kiểm thử tích hợp 6 bài — tất cả PASS (Ex
 
 1. **Tập dữ liệu**: UCI Credit Card (30.000 mẫu) được kiểm duyệt, làm sạch (29.965 mẫu sau loại trùng), chia Train/Test stratified 80/20, Feature Engineering 33 biến — không có Data Leakage.
 
-2. **Mô hình tốt nhất**: XGBoost Tuned với threshold = 0,60 đạt PR-AUC = 0,5620 và Recall = 0,6161 — cao nhất trong toàn hệ thống 10 cấu hình.
+2. **Mô hình tốt nhất**: XGBoost Tuned với threshold = 0,60 đạt PR-AUC = 0,5620, Recall = 0,5219 và F1 = 0,5335 trên tập Test.
 
 3. **Đóng góp Feature Engineering**: 4/10 biến quan trọng nhất (SHAP) là biến tổng hợp. `MAX_PAY_DELAY` (biến mới) đứng rank 1, gấp 1,6× tầm quan trọng của biến gốc `PAY_0`.
 
