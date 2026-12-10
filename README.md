@@ -1,12 +1,13 @@
 # ĐỒ ÁN TỐT NGHIỆP: NGHIÊN CỨU XÂY DỰNG MÔ HÌNH MACHINE LEARNING TRONG ĐÁNH GIÁ VÀ DỰ BÁO RỦI RO TÍN DỤNG KHÁCH HÀNG
 
 > **Credit Risk Assessment & Prediction System — DATN (Academic Decision Support Ecosystem)**  
-> **Cập nhật phiên bản Release:** `2026-12-01` (Sau Hotfix RobustScaler & UI/UX Responsive Audit Mobile/Web)  
+> **Cập nhật phiên bản Release:** `2026-12-10` (Bản hoàn thiện bảo vệ đồ án tốt nghiệp)  
 > **Sinh viên thực hiện:** Nguyễn Trọng Thể — **MSSV:** `1150080117` (Lớp `11_ĐH_THMT`, Khóa `2022–2026`)  
 > **Giảng viên hướng dẫn:** TS. Dương Thị Thúy Nga  
 > **Đơn vị:** Khoa Công nghệ Thông tin — Trường Đại học Tài nguyên và Môi trường TP.HCM (HCMUNRE)  
 > **Kho lưu trữ GitHub:** `https://github.com/Sith004/DATN.git` (Nhánh chính: `main`)  
-> **Flutter Web (Vercel):** `https://web-pink-nine-ekei4wlhzj.vercel.app` *(giao diện live; kết nối FastAPI qua URL cấu hình hoặc mặc định `http://127.0.0.1:8000` khi chưa gắn public Render API)*
+> **Flutter Web (Vercel):** `https://web-pink-nine-ekei4wlhzj.vercel.app/`  
+> **FastAPI Backend (Render):** `https://datn-savz.onrender.com` *(Swagger UI: `https://datn-savz.onrender.com/docs`, Health: `https://datn-savz.onrender.com/health`)*
 
 ---
 
@@ -37,7 +38,7 @@
 
 ## 1. Giới thiệu Dự án
 
-Dự án xây dựng một **Hệ hỗ trợ ra quyết định đánh giá rủi ro tín dụng cá nhân (Academic Credit Risk DSS)** theo quy trình **Zero Data Leakage**, kết hợp **Explainable AI (SHAP TreeExplainer)** và ứng dụng đa nền tảng:
+Dự án xây dựng một **Hệ hỗ trợ ra quyết định đánh giá rủi ro tín dụng cá nhân (Academic Credit Risk DSS)** theo quy trình **kiểm soát rò rỉ dữ liệu (Data Leakage Control)**, kết hợp **Explainable AI (SHAP TreeExplainer)** và ứng dụng đa nền tảng:
 
 - **Lõi Machine Learning (`src/`):** Huấn luyện và đánh giá 10 cấu hình thuộc 4 họ mô hình trên tập dữ liệu **UCI Default of Credit Card Clients**, tuyển chọn `XGBoost Tuned` + `RobustScaler` + ngưỡng OOF **0.60** (không dùng tập Test khi chọn mô hình hay chọn ngưỡng).
 - **FastAPI REST Backend (`api/`):** Xác thực đầu vào 23 biến qua Pydantic v2, suy luận ML + SHAP thời gian thực, hỗ trợ **Graceful Degradation** (vẫn trả kết quả ML đầy đủ nếu PostgreSQL ngoại tuyến).
@@ -53,12 +54,12 @@ Dự án xây dựng một **Hệ hỗ trợ ra quyết định đánh giá rủ
 | Tiêu chí | Giá trị Xác minh Thực tế | Ghi chú |
 |---|---|---|
 | **Tập dữ liệu gốc (`UCI_Credit_Card.csv`)** | `30,000` mẫu × `25` cột (`0` missing) | Loại bỏ cột `ID` và `35` bản ghi trùng lặp thuộc tính → `29,965` mẫu sạch |
-| **Chia tập Stratified `80/20`** | Train: `23,972` · Test: `5,993` | Tỷ lệ vỡ nợ `22.13%` (`random_state=42`); có `9` dòng trùng nhau giữa Train/Test phát sinh sau bước gộp mã `EDUCATION {0,5,6}→4`, `MARRIAGE {0}→3` |
+| **Chia tập Stratified `80/20`** | Train: `23,972` · Test: `5,993` | Tỷ lệ vỡ nợ `22.13%` (`random_state=42`); lọc trùng trên 24 cột giữ lại `21` cặp mâu thuẫn nhãn, trong đó `9` cặp xuất hiện chéo giữa Train và Test trước bước gộp mã (phân tích độ nhạy `n = 5,984` cho `ΔPR-AUC = +0.000005`) |
 | **Feature Engineering** | `23` biến gốc → `33` đặc trưng | `10` chỉ số tài chính tính theo từng hồ sơ (row-wise) trước bước scaling |
-| **Chuẩn hóa (`models/robust_scaler.pkl`)** | `RobustScaler` trên `22` biến số | Fit duy nhất trên `X_train_fe`; `11` biến danh mục/đếm giữ nguyên (`passthrough`) |
-| **Mô hình Chính thức** | `XGBoost Tuned` (`final_candidate_model.pkl`) | Chọn bằng 5-fold CV `average_precision` + quy tắc 1-SE + tie-break Train-OOF |
+| **Chuẩn hóa (`models/robust_scaler.pkl`)** | `RobustScaler` trên `22` biến số | Fit duy nhất trên `X_train_fe` (trước vòng 5-fold CV); `11` biến danh mục/đếm giữ nguyên (`passthrough`) |
+| **Mô hình Chính thức** | `XGBoost Tuned` (`final_candidate_model.pkl`) | Chọn bằng 5-fold CV `average_precision` (`0.5646`) + quy tắc 1-SE + tie-break Train-OOF |
 | **Ngưỡng Quyết định Chính thức** | **`0.60`** (chọn từ Train-OOF) | OOF F1 = `0.5461`, OOF Precision = `0.5608`, OOF Recall = `0.5321` |
-| **Hiệu năng Test (`5,993` mẫu) @ `0.60`** | **Acc `0.7981` · Prec `0.5457` · Rec `0.5219` · F1 `0.5335`** | **ROC-AUC `0.7769` · PR-AUC `0.5620`** (`TN=4091, FP=576, FN=634, TP=692`) |
+| **Hiệu năng Test (`5,993` mẫu) @ `0.60`** | **Acc `0.7981` · Prec `0.5457` · Rec `0.5219` · F1 `0.5335`** | **ROC-AUC `0.7769` · PR-AUC `0.5620` · Brier `0.1726`** (`TN=4091, FP=576, FN=634, TP=692`; xác suất đầu ra chưa hiệu chuẩn do `scale_pos_weight = 3.5196`) |
 | **Hiệu năng Test @ `0.50` *(tham chiếu)*** | Acc `0.7686` · Prec `0.4820` · **Rec `0.6161`** · **F1 `0.5409`** | `TN=3789, FP=878, FN=509, TP=817` (chỉ để đối chiếu tác động tăng ngưỡng `0.50 → 0.60`) |
 | **SHAP `TreeExplainer`** | `expected_value = 0.089860` (log-odds) | Top 5 toàn cục: `MAX_PAY_DELAY (0.4494)`, `PAY_0 (0.2797)`, `COUNT_LATE_PAYMENT (0.1211)`, `BILL_AMT1 (0.1126)`, `UTILIZATION_RATE_SEPT (0.0942)` |
 
@@ -129,7 +130,7 @@ flowchart TD
 ├── Dockerfile                        # Image FastAPI Python 3.14.4-slim + healthcheck
 ├── render.yaml                       # Blueprint triển khai FastAPI lên Render
 ├── requirements.txt                  # Thư viện Python cho dev, notebook, Streamlit & API
-├── requirements-prod.txt             # Phiên bản khóa chính xác cho Docker FastAPI production (41 gói)
+├── requirements-prod.txt             # Phiên bản khóa chính xác cho Docker FastAPI production (38 gói)
 ├── .env.example                      # Mẫu biến môi trường an toàn (không chứa mật khẩu thật)
 └── README.md                         # Tài liệu hiện tại
 ```
@@ -212,14 +213,13 @@ docker run -d `
   -v credit_risk_pgdata:/var/lib/postgresql/data `
   postgres:16-alpine
 ```
-Sau đó nạp schema từ `supabase/schema.sql` (hoặc bản schema thuần PostgreSQL 16 trong gói bàn giao `02_DATABASE/database_backup.sql`).
+Sau đó nạp schema từ tệp [`supabase/schema.sql`](supabase/schema.sql).
 
-### Cách B: Mô hình SSH Tunnel tới Máy chủ PostgreSQL trong Mạng LAN (Tham khảo thực nghiệm)
-Nếu PostgreSQL chạy trên máy chủ Linux/VM nội bộ trong LAN (ví dụ `<UBUNTU_HOST_IP>`, cổng ánh xạ `5433`):
+### Cách B: Mô hình SSH Tunnel tới Máy chủ PostgreSQL trong Mạng LAN (Tùy chọn)
+Nếu PostgreSQL chạy trên máy chủ Linux/VM nội bộ trong LAN (ví dụ `<REMOTE_HOST_IP>`, cổng ánh xạ `5433`):
 ```powershell
-ssh -N -L 15432:127.0.0.1:5433 <user>@<UBUNTU_HOST_IP>
+ssh -N -L 15432:127.0.0.1:5433 <user>@<REMOTE_HOST_IP>
 ```
-*(Dự án cũng giữ tệp tiện ích `Chay_Do_An.bat` / `Khoi_Dong_FastAPI.bat` phục vụ máy demo gốc của tác giả.)*
 
 ### Cách C: Supabase Cloud PostgreSQL
 Mở **Supabase SQL Editor**, dán và chạy toàn bộ nội dung [`supabase/schema.sql`](supabase/schema.sql), sau đó gán `DATABASE_URL` vào biến môi trường của FastAPI.
@@ -257,14 +257,14 @@ Truy cập `http://localhost:8501` với 3 tab chức năng: **Dự báo Rủi r
 ## 11. Flutter Mobile App & APK (`CreditRisk_FINAL.apk`)
 
 ### 11.1. Cài đặt APK biên dịch sẵn
-- Trong gói bàn giao đồ án: `SUBMISSION_20261130\04_MOBILE_APK\CreditRisk_FINAL.apk` (phiên bản `1.0.2+3`, `53,431,365` bytes, SHA-256 `7007B15FAA620C73D3E9C71017B9DFEA2D6BB5C39CE72307623CEDA1AF65135B`, ký bằng Android Debug certificate chuẩn cho cài đặt trực tiếp / ADB).
+- Tệp cài đặt Android APK (`1.0.2+3`, `53,431,365` bytes, SHA-256 `7007B15FAA620C73D3E9C71017B9DFEA2D6BB5C39CE72307623CEDA1AF65135B`, ký bằng Android Debug certificate cho cài đặt trực tiếp/ADB) được bàn giao trong hồ sơ nộp bài (không commit file nhị phân `.apk` trực tiếp vào kho Git).
 - Cài đặt qua ADB:
   ```powershell
-  adb install -r path\to\CreditRisk_FINAL.apk
+  adb install -r path\to\06_CreditRisk.apk
   ```
-- **Kết nối tới FastAPI khi chạy qua Wi-Fi LAN:**
-  1. Trên máy tính chạy FastAPI (`--host 0.0.0.0 --port 8000`), chạy `ipconfig` (Windows) hoặc `ip addr` (Linux) để lấy địa chỉ IPv4 nội bộ (ví dụ `http://192.168.1.50:8000`). *Lưu ý: trên điện thoại thật, `127.0.0.1` trỏ vào chính điện thoại, không phải máy tính.*
-  2. Trên app **Credit Risk ML - Nguyễn Trọng Thể**, mở **Cài đặt (biểu tượng bánh răng)** → nhập `http://<LAN_IP_MAY_TINH>:8000` → nhấn **Kiểm tra kết nối trực tiếp** → **Lưu và áp dụng**.
+- **Kết nối tới FastAPI (Cloud Render hoặc Wi-Fi LAN):**
+  1. **Dùng Cloud API ngay:** Trên app **Credit Risk ML - Nguyễn Trọng Thể**, mở **Cài đặt (biểu tượng bánh răng)** → nhập `https://datn-savz.onrender.com` → nhấn **Kiểm tra kết nối trực tiếp** *(chờ ~30–60 giây nếu Render đang Cold Start)* → **Lưu và áp dụng**.
+  2. **Hoặc kết nối FastAPI cục bộ qua Wi-Fi LAN:** Chạy FastAPI trên máy tính (`--host 0.0.0.0 --port 8000`), lấy IPv4 nội bộ bằng `ipconfig`/`ip addr` (ví dụ `http://192.168.1.50:8000`) rồi nhập vào màn hình **Cài đặt**. *Lưu ý: trên điện thoại thật, `127.0.0.1` trỏ vào chính điện thoại, không phải máy tính.*
 
 ### 11.2. Chạy hoặc Build từ Mã nguồn Flutter
 ```powershell
@@ -303,7 +303,10 @@ docker run -d -p 8000:8000 --env-file .env --name credit-risk-api credit-risk-fa
 - **Backend (`render.yaml` & `Dockerfile`):** Kết nối repo `Sith004/DATN` trên Render Web Service (Docker), khai báo biến `DATABASE_URL`, `DB_SSLMODE=require`, `CORS_ORIGINS=https://web-pink-nine-ekei4wlhzj.vercel.app`, `ENV=production` trên Render Dashboard.
 - **Frontend (`.github/workflows/deploy-web.yml` & `mobile/vercel.json`):** Workflow GitHub Actions tự chạy `flutter analyze` và `flutter build web --release`, truyền `--dart-define=API_BASE_URL=${{ vars.API_BASE_URL }}` nếu biến repository `API_BASE_URL` đã được cấu hình, sau đó deploy lên Vercel bằng `VERCEL_TOKEN`, `VERCEL_ORG_ID`, `VERCEL_PROJECT_ID`.
 
-> **Trạng thái hiện tại (`2026-12-01`):** Frontend production tại `https://web-pink-nine-ekei4wlhzj.vercel.app` hoạt động (HTTP 200), nhưng do chưa có dịch vụ Render FastAPI public đang chạy, bản build mặc định trỏ về `http://127.0.0.1:8000` (người dùng cần bật FastAPI local hoặc nhập URL backend công khai trong màn hình **Cài đặt**).
+> **Trạng thái triển khai Cloud hiện tại:**
+> - **Flutter Web (Vercel):** `https://web-pink-nine-ekei4wlhzj.vercel.app/` (HTTP 200).
+> - **FastAPI Backend (Render):** `https://datn-savz.onrender.com` (HTTP 200 tại `/health` và `/docs`, kết nối Supabase Cloud PostgreSQL; dịch vụ gói Free có thể tự động nghỉ sau thời gian không hoạt động và cần ~30–60 giây khởi động lại — Cold Start).
+> - **Lưu ý URL mặc định:** Khi mở lần đầu, bản Web mặc định trỏ về `http://127.0.0.1:8000` (và bản APK trỏ về IP LAN thử nghiệm `http://192.168.100.11:8000`). Người dùng có thể nhập `https://datn-savz.onrender.com` hoặc URL FastAPI cục bộ trực tiếp trong màn hình **Cài đặt** của ứng dụng.
 
 ---
 
@@ -416,9 +419,9 @@ flutter run -d chrome
 
 ---
 
-## 20. Hiện trạng Thực tế & Lưu ý Hội đồng
+## 20. Giới hạn Nghiên cứu & Lưu ý Học thuật
 
-- **Hoàn thiện & Kiểm chứng PASS (`2026-12-01`):** Lõi ML (`XGBoost Tuned @ 0.60`, parity `0.00e+00` trên `5,993` mẫu), SHAP `TreeExplainer`, Backend FastAPI, Streamlit DSS, Android APK `1.0.2+3`, Flutter Web responsive (Vercel live), toàn bộ `21` ca kiểm thử backend + `10/10` Flutter tests và quét bảo mật `0` secret leak.
-- **Hạn chế / Tác vụ phụ thuộc thiết bị & dịch vụ ngoài của sinh viên:**
-  1. Dịch vụ Render FastAPI public và PostgreSQL VM/Supabase live chưa chạy thường trực (Web Vercel đang hoạt động với cấu hình mặc định `127.0.0.1:8000`; có thể chạy FastAPI local hoặc nhập URL server trong Cài đặt).
-  2. Tài liệu và biên bản bàn giao đầy đủ được tổng hợp trong thư mục hồ sơ `SUBMISSION_20261130\`.
+- **Phạm vi dữ liệu và thời gian:** Toàn bộ mô hình được huấn luyện và kiểm định trên bộ dữ liệu công khai UCI Credit Card Clients (Đài Loan, 2005); chưa có kiểm định mở rộng (external validation) trên dữ liệu tín dụng tại Việt Nam.
+- **Hiệu chuẩn xác suất & ngưỡng quyết định:** Do sử dụng `scale_pos_weight = 3.5196`, đầu ra xác suất có `Brier Score = 0.1726` và trung bình `39.83%` cao hơn tỷ lệ vỡ nợ nền `22.13%` (phù hợp xếp hạng rủi ro và phân loại quanh ngưỡng OOF `0.60`, chưa được hiệu chuẩn thành PD theo chuẩn Basel và chưa tối ưu theo ma trận chi phí LGD/EAD thực tế).
+- **Thiết kế thực nghiệm & XAI:** Chưa thực hiện ablation study riêng giữa 23 biến gốc và 33 biến FE; `RobustScaler` được fit một lần trên `X_train_fe` trước vòng 5-fold CV; giá trị SHAP phản ánh đóng góp trong không gian `log-odds` chứ không chứng minh quan hệ nhân quả.
+- **Mức độ hoàn thiện phần mềm:** Ứng dụng là nguyên mẫu học thuật (academic prototype) phục vụ minh họa hỗ trợ ra quyết định cho hồ sơ đơn lẻ, chưa triển khai xác thực/phân quyền (Authentication/RBAC), thu hẹp CORS production, chấm điểm theo lô (batch scoring) hay giám sát trôi mô hình (model drift), nên chưa đủ điều kiện vận hành thực tế tại tổ chức tín dụng.
