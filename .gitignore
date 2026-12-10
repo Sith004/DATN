@@ -2,20 +2,38 @@
 .env
 .env.*
 !.env.example
+*.pem
+*.key
+*.p12
+*.jks
+*.keystore
+key.properties
+credentials.json
+service-account*.json
 
-# Vercel local link metadata
+# Vercel local link metadata & Node
 .vercel/
+node_modules/
+
+# AI Agent local configuration
+.agents/
+skills-lock.json
 
 # Python virtual environment
 .venv/
 venv/
 env/
 
-# Python cache and bytecode
+# Python cache, bytecode & notebooks
 __pycache__/
 *.py[cod]
 *$py.class
 *.pyo
+.ipynb_checkpoints/
+
+# Flutter & Android build outputs
+*.apk
+*.aab
 
 # Oversized intermediate baseline models (>95MB / >100MB exceeds GitHub limits)
 # Note: Official model is models/final_candidate_model.pkl (XGBoost Tuned, 1.03 MB)
@@ -42,12 +60,27 @@ Thumbs.db
 # Logs and temp files
 *.log
 *.tmp
+*.temp
+~$*
 
-# Draft, backup, and temporary documents
+# Local launcher scripts with machine-specific paths/LAN IPs
+Chay_Do_An.bat
+Khoi_Dong_FastAPI.bat
+
+# Draft, backup, internal audit and thesis document artifacts (kept local)
 *BACKUP*
 *_BACKUP_*
 *REVISED*
 DCCT_*
+PROJECT_PROGRESS_REPORT*.md
+docs/*.docx
+reports/Bao_Cao_*.docx
+reports/_*_raw.txt
+reports/*AUDIT*.md
+reports/*Audit*.md
+reports/WEEK11_*.md
+reports/Mobile_App_Architecture.md
+reports/Mobile_App_Demo_Guide.md
 ~$*.docx
 *.docx.tmp
 
